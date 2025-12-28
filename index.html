@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MD Office Pro SaaS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --blue: #2563eb; --dark: #0f172a; --bg: #f8fafc; --green: #22c55e; --red: #ef4444; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        .hidden { display: none !important; }
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+        button { cursor: pointer; background: var(--blue); color: white; border: none; font-weight: bold; }
+        .nav-bar { display: flex; gap: 8px; margin-bottom: 20px; background: var(--dark); padding: 10px; border-radius: 12px; overflow-x: auto; }
+        .nav-btn { width: auto; background: transparent; color: white; border: 1px solid #334155; padding: 8px 15px; font-size: 11px; white-space: nowrap; }
+        .active-tab { background: var(--blue); border-color: var(--blue); }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .modal-content { background: white; padding: 25px; border-radius: 15px; width: 100%; max-width: 450px; text-align: center; }
+        table { width:100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+    <div id="authPage" class="card" style="max-width: 400px; margin: 50px auto; text-align: center;">
+        <div id="loginBox">
+            <h2>MD Office Pro</h2>
+            <input type="email" id="loginEmail" placeholder="Email">
+            <input type="password" id="loginPass" placeholder="Password">
+            <button onclick="doLogin()">Secure Login</button>
+            <p style="font-size:12px;">New MD? <a href="#" onclick="toggleAuth(true)">Register Organization</a></p>
+        </div>
+        <div id="signupBox" class="hidden">
+            <h2>MD Sign-Up</h2>
+            <input type="email" id="regEmail" placeholder="Work Email">
+            <input type="password" id="regPass" placeholder="Create Password">
+            <button onclick="registerMD()" style="background:var(--green);">Create MD Account</button>
+            <p style="font-size:12px;"><a href="#" onclick="toggleAuth(false)">Back to Login</a></p>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden">
+        <div class="nav-bar">
+            <button class="nav-btn active-tab" onclick="showTab('recruitTab')">📋 Pipeline</button>
+            <button id="adminBtn" class="nav-btn hidden" onclick="showTab('adminTab')">⚙️ Settings</button>
+            <button id="csBtn" class="nav-btn hidden" onclick="triggerSupport()">🎧 Support</button>
+            <button onclick="location.reload()" class="nav-btn" style="background:var(--red); margin-left:auto;">Logout</button>
+        </div>
+
+        <div id="recruitTab">
+            <div class="card">
+                <h3>Submit Applicant</h3>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                    <input id="cName" placeholder="Full Name">
+                    <input id="cEmail" placeholder="Email">
+                    <select id="cEdu">
+                        <option>BSc</option><option>HND</option><option>OND</option><option>B.Eng</option><option>LLB</option>
+                        <option>MSc</option><option>MBA</option><option>SSCE</option><option>PhD</option>
+                    </select>
+                    <select id="cGrade">
+                        <option>First Class</option>
+                        <option>Second Class Upper</option>
+                        <option>Second Class Lower</option>
+                        <option>Third Class</option>
+                        <option>Pass</option>
+                        <option>Distinction</option>
+                        <option>Upper Credit</option>
+                        <option>Lower Credit</option>
+                        <option>Merit</option>
+                    </select>
+                    <input id="cPos" placeholder="Job Role">
+                    <button onclick="submitCandidate()" style="background:var(--green);">Submit to Pipeline</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Pipeline Database <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="🔍 Search Grade, Name, Role..." style="width:250px; display:inline; margin-left:15px; height:35px;"></h3>
+                <table>
+                    <thead><tr style="color:gray;"><th>Candidate</th><th>Status</th><th>Review</th><th>Action</th></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="adminTab" class="hidden">
+            <div class="card">
+                <h3>Branding (Premium)</h3>
+                <button onclick="triggerFile('logo')" style="background:var(--dark);">📁 Upload Company Logo</button>
+                <button onclick="triggerFile('sig')" style="background:var(--dark);">🖋️ Upload MD Signature</button>
+                <input type="file" id="logoInput" class="hidden" onchange="uploadFile(event, 'save_logo')">
+                <input type="file" id="sigInput" class="hidden" onchange="uploadFile(event, 'save_signature')">
+            </div>
+            <div class="card">
+                <h3>License Activation</h3>
+                <input id="licKey" placeholder="Enter License Key">
+                <button onclick="activateLic()" style="background:black;">Activate Full Version</button>
+            </div>
+            <div class="card">
+                <h3>Staff Management</h3>
+                <input id="staffEmail" placeholder="Recruiter Email">
+                <input id="staffPass" placeholder="Password">
+                <button onclick="createStaff()" style="background:var(--green);">Add Recruiter</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pricingModal" class="modal hidden">
+        <div class="modal-content">
+            <h2 style="color:var(--red);">Locked Feature</h2>
+            <p>Branding, MD Signatures, and Unlimited Staff require a Premium License.</p>
+            <a href="https://wa.me/2347030151024" style="background:var(--green); color:white; display:block; padding:12px; text-decoration:none; border-radius:8px; font-weight:bold;">Contact WhatsApp Admin</a>
+            <button onclick="document.getElementById('pricingModal').classList.add('hidden')" style="background:none; color:gray; margin-top:10px;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCih7kTj8JAjM4G3chUxO-YaKKlvCRRY56Gu-55SN1m4fCtxRp_nvjTt5hYBibSjyD/exec";
+        let user = { role: "", isPremium: false, logo: "", sig: "" };
+
+        function toggleAuth(showSignup) {
+            document.getElementById('loginBox').classList.toggle('hidden', showSignup);
+            document.getElementById('signupBox').classList.toggle('hidden', !showSignup);
+        }
+
+        async function registerMD() {
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPass').value;
+            const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'register_md', email, password})});
+            const data = await res.json();
+            if(data.success) { alert("Registration Successful!"); toggleAuth(false); } else alert(data.msg);
+        }
+
+        async function doLogin() {
+            const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'login', email:document.getElementById('loginEmail').value, password:document.getElementById('loginPass').value})});
+            const data = await res.json();
+            if(data.success) {
+                user = data; user.email = document.getElementById('loginEmail').value;
+                document.getElementById('authPage').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                if(user.role === "MD" || user.role === "DEV") { 
+                    document.getElementById('adminBtn').classList.remove('hidden'); 
+                    document.getElementById('csBtn').classList.remove('hidden'); 
+                }
+                loadCandidates();
+            } else alert(data.msg || "Login Failed");
+        }
+
+        async function loadCandidates() {
+            const res = await fetch(SCRIPT_URL);
+            const data = await res.json();
+            document.getElementById('tableBody').innerHTML = data.map(r => `
+                <tr>
+                    <td><b>${r[0]}</b><br><small>${r[4]} - ${r[7]}</small></td>
+                    <td>${r[2]}</td>
+                    <td><button onclick="reviewCandidate('${r[0]}','${r[5]}')" style="padding:5px; font-size:10px;">Review</button></td>
+                    <td><button onclick="downloadPDF('${r[0]}','${r[1]}','${r[2]}')" style="background:${user.isPremium?'#2563eb':'gray'}; padding:5px; font-size:10px;">PDF</button></td>
+                </tr>`).join('');
+        }
+
+        async function reviewCandidate(name, email) {
+            if(user.role !== "MD" && user.role !== "DEV") return alert("Only MD can review.");
+            const stat = confirm("Approve Candidate?") ? "Approved" : "Declined";
+            await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'update_status', name, email, status: stat})});
+            loadCandidates();
+        }
+
+        function triggerFile(type) {
+            if(!user.isPremium) return document.getElementById('pricingModal').classList.remove('hidden');
+            document.getElementById(type + 'Input').click();
+        }
+
+        async function uploadFile(e, action) {
+            const reader = new FileReader();
+            reader.onloadend = async function() {
+                const base64 = reader.result;
+                const field = action === 'save_logo' ? 'logoData' : 'sigData';
+                await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action, [field]: base64})});
+                alert("Branding Saved!"); location.reload();
+            }
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        function downloadPDF(name, role, status) {
+            if(!user.isPremium) return document.getElementById('pricingModal').classList.remove('hidden');
+            if(status !== 'Approved') return alert("Must be Approved first.");
+            const { jsPDF } = window.jspdf; const doc = new jsPDF();
+            if(user.logo) doc.addImage(user.logo, 'PNG', 150, 10, 40, 15);
+            doc.text("OFFER LETTER: " + name, 20, 30); doc.text("Role: " + role, 20, 50);
+            if(user.sig) doc.addImage(user.sig, 'PNG', 20, 130, 40, 15);
+            doc.text("________________", 20, 150); doc.text("Managing Director", 20, 160);
+            doc.save(name + "_Offer.pdf");
+        }
+
+        async function submitCandidate() {
+            await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'submit', name:document.getElementById('cName').value, pos:document.getElementById('cPos').value, edu:document.getElementById('cEdu').value, email:document.getElementById('cEmail').value, grade:document.getElementById('cGrade').value})});
+            alert("Submitted!"); loadCandidates();
+        }
+
+        async function activateLic() {
+            const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'activate_license', key:document.getElementById('licKey').value})});
+            const data = await res.json();
+            if(data.success) location.reload(); else alert("Invalid Key");
+        }
+
+        async function createStaff() {
+            const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'add_staff', staffEmail:document.getElementById('staffEmail').value, staffPass:document.getElementById('staffPass').value, adminEmail: user.email})});
+            const data = await res.json();
+            if(!data.success) document.getElementById('pricingModal').classList.remove('hidden');
+            else alert("Staff Added!");
+        }
+
+        function showTab(id) {
+            document.getElementById('recruitTab').classList.add('hidden');
+            document.getElementById('adminTab').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function filterTable() {
+            let q = document.getElementById("searchInput").value.toUpperCase();
+            let trs = document.getElementById("tableBody").getElementsByTagName("tr");
+            for (let tr of trs) tr.style.display = tr.innerText.toUpperCase().includes(q) ? "" : "none";
+        }
+
+        function triggerSupport() {
+            if(!user.isPremium) return document.getElementById('pricingModal').classList.remove('hidden');
+            alert("Technical Desk: +2347030151024");
+        }
+    </script>
+</body>
+</html>
